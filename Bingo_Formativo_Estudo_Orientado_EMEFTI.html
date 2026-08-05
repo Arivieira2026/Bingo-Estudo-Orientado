@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo Formativo – Estudo Orientado</title>
+<style>
+:root {
+  --bg:#f4f7fb; --navy:#17324d; --blue:#1f6f9f; --blue2:#2d8fc2;
+  --green:#1f9d68; --gold:#f2b84b; --text:#263746; --muted:#687787;
+  --white:#fff; --line:#dce5ee; --shadow:0 12px 35px rgba(23,50,77,.12);
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; min-height:100vh; font-family:Segoe UI,Arial,sans-serif;
+  background:linear-gradient(135deg,#eef5fa 0%,#f9fbfd 55%,#edf4f8 100%);
+  color:var(--text);
+}
+button { font:inherit; cursor:pointer; border:0; }
+.top {
+  background:linear-gradient(135deg,var(--navy),#235f85);
+  color:#fff; padding:22px 34px; display:flex; justify-content:space-between;
+  align-items:center; gap:20px; box-shadow:0 4px 18px rgba(0,0,0,.12);
+}
+.brand small { opacity:.82; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+.brand h1 { margin:4px 0 0; font-size:clamp(23px,3vw,36px); }
+.full { background:#fff; color:var(--navy); padding:11px 16px; border-radius:10px; font-weight:800; }
+.wrap { max-width:1250px; margin:0 auto; padding:24px; }
+.progressbar { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+.track { height:10px; flex:1; background:#dce7ef; border-radius:99px; overflow:hidden; }
+.fill { height:100%; width:0; background:linear-gradient(90deg,var(--blue),var(--green)); transition:.3s; }
+.count { font-weight:800; color:var(--navy); white-space:nowrap; }
+.grid { display:grid; grid-template-columns: minmax(0,1fr) 310px; gap:22px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); overflow:hidden; }
+.cardhead { padding:18px 24px; background:#f7fafc; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+.badge { background:var(--blue); color:#fff; padding:8px 13px; border-radius:999px; font-weight:800; }
+.tag { color:var(--muted); font-weight:700; }
+.content { padding:28px 30px 25px; }
+.kicker { color:var(--blue); font-weight:900; text-transform:uppercase; letter-spacing:.08em; font-size:13px; }
+.problem { font-size:clamp(22px,2.5vw,31px); line-height:1.35; margin:12px 0 26px; color:var(--navy); }
+.prompt { padding:15px 18px; border-left:5px solid var(--gold); background:#fff8e8; border-radius:10px; margin-bottom:20px; font-weight:700; }
+.answer { display:none; border-radius:15px; padding:20px; background:#eef9f4; border:1px solid #bfe5d2; }
+.answer.show { display:block; animation:pop .22s ease-out; }
+@keyframes pop { from {opacity:0;transform:translateY(5px)} to {opacity:1;transform:none} }
+.answer h2 { margin:0 0 10px; color:var(--green); font-size:25px; }
+.comment { margin:10px 0 0; line-height:1.6; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+.btn { padding:12px 16px; border-radius:10px; font-weight:800; background:#e9f0f5; color:var(--navy); }
+.btn.primary { background:var(--blue); color:#fff; }
+.btn.green { background:var(--green); color:#fff; }
+.btn.gold { background:var(--gold); color:#17324d; }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.panel { background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:20px; height:max-content; position:sticky; top:15px; }
+.panel h2 { margin:0 0 5px; color:var(--navy); }
+.panel p { margin:0 0 17px; color:var(--muted); font-size:14px; }
+.tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; }
+.tile { aspect-ratio:1; border-radius:11px; background:#edf2f6; color:var(--navy); font-weight:900; border:2px solid transparent; }
+.tile.current { border-color:var(--blue); background:#dceff9; }
+.tile.done { background:#dff4e9; color:#16714b; }
+.legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:16px; font-size:12px; color:var(--muted); }
+.dot { width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle; }
+.footer { text-align:center; color:var(--muted); padding:18px; font-size:12px; }
+.overlay { display:none; position:fixed; inset:0; background:rgba(16,38,56,.82); z-index:20; align-items:center; justify-content:center; padding:25px; }
+.overlay.show { display:flex; }
+.bingo { max-width:760px; width:100%; background:#fff; border-radius:28px; padding:42px; text-align:center; box-shadow:0 25px 70px rgba(0,0,0,.3); }
+.bingo .big { font-size:clamp(70px,15vw,150px); line-height:.9; font-weight:1000; color:var(--blue); letter-spacing:.04em; }
+.bingo h2 { font-size:30px; color:var(--navy); margin:18px 0 8px; }
+.bingo p { color:var(--muted); font-size:17px; line-height:1.5; }
+@media(max-width:850px) {
+ .grid { grid-template-columns:1fr; } .panel { position:static; order:-1; }
+ .top { padding:18px; } .wrap { padding:14px; } .content { padding:22px; }
+}
+@media print { .full,.actions,.panel { display:none!important; } .grid {display:block} body {background:#fff} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <small>Assessoramento dos Pedagogos • EMEFTI • 07/08</small>
+    <h1>🎯 Bingo Formativo – Estudo Orientado</h1>
+  </div>
+  <button class="full" onclick="goFullscreen()">⛶ Tela cheia</button>
+</header>
+
+<main class="wrap">
+  <div class="progressbar">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="count" id="count">Desafio 1 de 20</div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="cardhead">
+        <span class="badge" id="badge">DESAFIO 01</span>
+        <span class="tag">Estudo Orientado</span>
+      </div>
+      <div class="content">
+        <div class="kicker">Situação-problema</div>
+        <div class="problem" id="problem"></div>
+        <div class="prompt">💬 Qual conceito formativo está sendo mobilizado nesta situação?</div>
+
+        <div class="answer" id="answer">
+          <h2 id="answerTitle"></h2>
+          <div id="answerText"></div>
+          <p class="comment"><strong>💡 Gabarito formativo comentado:</strong> <span id="comment"></span></p>
+        </div>
+
+        <div class="actions">
+          <button class="btn gold" id="revealBtn" onclick="reveal()">🔎 Revelar gabarito</button>
+          <button class="btn" id="prevBtn" onclick="previous()">⬅ Anterior</button>
+          <button class="btn primary" id="nextBtn" onclick="next()">Próximo ➡</button>
+          <button class="btn green" onclick="finish()">🏁 Finalizar</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>📋 Painel dos desafios</h2>
+      <p>Clique em qualquer número para navegar. Os desafios resolvidos ficam marcados.</p>
+      <div class="tiles" id="tiles"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:#dceff9"></i>Atual</span>
+        <span><i class="dot" style="background:#dff4e9"></i>Resolvido</span>
+        <span><i class="dot" style="background:#edf2f6"></i>Pendente</span>
+      </div>
+    </aside>
+  </div>
+  <div class="footer">Bingo Formativo • Estudo Orientado • Arquivo autônomo: pode ser utilizado sem internet após aberto.</div>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="bingo">
+    <div class="big">BINGO!</div>
+    <h2>Desafios concluídos 🎉</h2>
+    <p>Parabéns! O grupo percorreu os desafios formativos do Estudo Orientado.</p>
+    <button class="btn primary" onclick="closeFinish()">↩ Voltar aos desafios</button>
+    <button class="btn green" onclick="restart()">🔄 Reiniciar</button>
+  </div>
+</div>
+
+<script>
+const data = [{"id": 1, "answer": "ORGANIZAÇÃO", "problem": "Durante o Estudo Orientado, alguns estudantes chegam sem materiais e têm dificuldade para distribuir as tarefas no tempo disponível. O professor percebe que precisa ajudá-los a estruturar uma rotina de estudo.", "reveal": "O foco está em ensinar o estudante a organizar materiais, tarefas e horários para aproveitar melhor o momento de estudo.", "comment": "Organização não significa apenas deixar materiais em ordem. No Estudo Orientado, envolve apoiar o estudante na gestão do tempo, das tarefas e dos recursos necessários para estudar com mais qualidade."}, {"id": 2, "answer": "ESTRATÉGIAS DE APRENDIZAGEM", "problem": "Uma turma utiliza sempre a mesma forma de estudar. O professor percebe que alguns estudantes poderiam aprender melhor usando resumo, mapa mental, palavras-chave ou flashcards e decide apresentar essas possibilidades.", "reveal": "A ação envolve ensinar diferentes estratégias e ajudar o estudante a compreender quando cada uma pode ser mais adequada.", "comment": "O objetivo é ampliar o repertório do estudante para que ele não dependa de uma única maneira de estudar e possa escolher estratégias coerentes com a tarefa e com seu objetivo."}, {"id": 3, "answer": "PLANEJAMENTO", "problem": "Antes de começar uma atividade extensa, um estudante olha para as tarefas, define o que precisa fazer primeiro, estabelece prioridades e organiza as etapas que pretende cumprir.", "reveal": "Ele está planejando o próprio estudo antes de iniciar a execução.", "comment": "Planejar é antecipar o percurso: definir objetivos, prioridades, etapas, tempo e recursos. Essa prática favorece uma atuação mais consciente e organizada."}, {"id": 4, "answer": "METACOGNIÇÃO", "problem": "Uma estudante percebe que apenas reler o texto várias vezes não está ajudando. Ela pensa sobre como está estudando e considera experimentar outra estratégia para compreender melhor.", "reveal": "Ela está refletindo sobre o próprio processo de aprendizagem e sobre quais estratégias podem ajudá-la a aprender melhor.", "comment": "Metacognição é pensar sobre o próprio pensamento e aprendizagem. No Estudo Orientado, ajuda o estudante a perceber o que funciona, o que precisa mudar e por quê."}, {"id": 5, "answer": "AUTOAVALIAÇÃO", "problem": "Ao terminar uma atividade, o estudante compara o que pretendia aprender com o que realmente conseguiu compreender. Ele identifica dificuldades e analisa seu próprio desempenho.", "reveal": "O estudante está avaliando o próprio percurso, reconhecendo avanços e dificuldades.", "comment": "A autoavaliação coloca o estudante como participante ativo do acompanhamento de sua aprendizagem, favorecendo consciência sobre avanços, dificuldades e próximos passos."}, {"id": 6, "answer": "MEDIAÇÃO", "problem": "Um estudante não consegue resolver uma situação-problema. Em vez de entregar a resposta, o professor faz perguntas, oferece pistas e retoma conhecimentos que podem ajudá-lo a construir o caminho.", "reveal": "O professor está mediando a aprendizagem, apoiando o estudante sem retirar dele a oportunidade de pensar e construir a resposta.", "comment": "Mediar é criar condições para que o estudante avance. Perguntas, pistas, exemplos e intervenções intencionais podem ajudar sem substituir o raciocínio do estudante."}, {"id": 7, "answer": "AUTONOMIA", "problem": "Com o passar das semanas, os estudantes começam a escolher prioridades, organizar suas tarefas e assumir responsabilidades pelo próprio estudo, recorrendo ao professor quando precisam.", "reveal": "O processo favorece a autonomia dos estudantes para tomar decisões e assumir responsabilidades sobre a aprendizagem.", "comment": "Autonomia não significa deixar o estudante sozinho. Ela é construída progressivamente, com orientação, acompanhamento e oportunidades para fazer escolhas responsáveis."}, {"id": 8, "answer": "MONITORAMENTO", "problem": "O professor acompanha registros, produções e resultados dos estudantes ao longo das atividades para perceber se as estratégias utilizadas estão contribuindo para a aprendizagem.", "reveal": "Ele está monitorando o processo para identificar avanços, dificuldades e efeitos das estratégias pedagógicas.", "comment": "Monitorar é acompanhar continuamente o percurso. Os registros e resultados ajudam o professor a tomar decisões pedagógicas com base no que está acontecendo com os estudantes."}, {"id": 9, "answer": "REPLANEJAMENTO", "problem": "Após analisar os resultados, o professor percebe que uma estratégia não produziu o avanço esperado. Ele decide modificar a abordagem e reorganizar as próximas ações.", "reveal": "A partir das evidências, o professor replaneja suas ações pedagógicas.", "comment": "Replanejar é transformar a leitura dos resultados em ação. O professor analisa o que aconteceu, identifica necessidades e ajusta estratégias, tempos ou intervenções."}, {"id": 10, "answer": "APRENDER A APRENDER", "problem": "Um estudante passa a perceber que estudar não é apenas memorizar conteúdos: ele começa a identificar como aprende melhor, quais estratégias utilizar e como ajustar seu modo de estudar.", "reveal": "Ele está desenvolvendo a capacidade de compreender e gerir o próprio processo de aprendizagem.", "comment": "Aprender a aprender envolve desenvolver conhecimentos e estratégias sobre o próprio ato de estudar, tornando o estudante progressivamente mais consciente e responsável por sua aprendizagem."}, {"id": 11, "answer": "INTENCIONALIDADE PEDAGÓGICA", "problem": "Antes da aula, o professor define claramente qual aprendizagem pretende desenvolver, escolhe uma estratégia coerente e pensa no que deverá observar para verificar se o objetivo foi alcançado.", "reveal": "Há intencionalidade pedagógica porque objetivo, estratégia e acompanhamento estão articulados.", "comment": "A intencionalidade dá direção à prática. Não basta propor uma atividade: é preciso saber por que ela será realizada, qual aprendizagem se pretende promover e como acompanhar seus resultados."}, {"id": 12, "answer": "ACOMPANHAMENTO PEDAGÓGICO", "problem": "O pedagogo observa uma prática de Estudo Orientado, conversa com o professor, analisa registros e procura compreender como os estudantes estão avançando e quais necessidades aparecem.", "reveal": "Essa atuação caracteriza o acompanhamento pedagógico.", "comment": "O acompanhamento pedagógico articula observação, diálogo, análise de registros e tomada de decisão. Seu foco é apoiar a prática e fortalecer as condições de aprendizagem dos estudantes."}, {"id": 13, "answer": "AUTORREGULAÇÃO", "problem": "Um estudante estabelece uma meta para a semana, escolhe uma estratégia, acompanha seu desempenho e percebe que precisa ajustar o caminho para alcançar o objetivo.", "reveal": "Ele está autorregulando seu processo de aprendizagem.", "comment": "A autorregulação envolve planejar, agir, monitorar e ajustar. O estudante aprende a acompanhar o próprio percurso e a tomar decisões diante dos resultados."}, {"id": 14, "answer": "DIAGNÓSTICO", "problem": "Antes de planejar novas intervenções, o professor analisa avaliações, observações e produções para identificar quais aprendizagens estão consolidadas e quais precisam ser fortalecidas.", "reveal": "O professor está realizando um diagnóstico das aprendizagens.", "comment": "O diagnóstico é ponto de partida para decisões pedagógicas mais precisas. Ele ajuda a identificar necessidades reais e evita planejar intervenções sem considerar o que os estudantes já sabem."}, {"id": 15, "answer": "PROTAGONISMO", "problem": "Durante o Estudo Orientado, o estudante participa das decisões sobre como realizará uma tarefa, justifica suas escolhas e assume responsabilidades pelo percurso, em vez de apenas seguir orientações prontas.", "reveal": "A situação favorece o protagonismo do estudante.", "comment": "Protagonismo significa participar ativamente das decisões e da construção do percurso de aprendizagem. O professor continua exercendo seu papel, mas cria espaço para escolhas conscientes dos estudantes."}, {"id": 16, "answer": "HÁBITOS DE ESTUDO", "problem": "Uma estudante começa a manter seus materiais organizados, registrar tarefas, reservar horários e repetir essas práticas de forma constante ao longo das semanas.", "reveal": "Ela está desenvolvendo hábitos de estudo.", "comment": "Hábitos de estudo são práticas recorrentes que ajudam a criar condições para estudar. A constância e a organização favorecem a continuidade do processo de aprendizagem."}, {"id": 17, "answer": "TECNOLOGIA EDUCACIONAL", "problem": "O professor utiliza uma plataforma digital para propor atividades, acompanhar resultados e identificar estudantes que precisam de novas intervenções.", "reveal": "A situação exemplifica o uso pedagógico de tecnologia educacional.", "comment": "A tecnologia educacional ganha sentido quando está vinculada a uma intenção pedagógica. A plataforma não substitui o professor: amplia possibilidades de acompanhamento, registro e intervenção."}, {"id": 18, "answer": "EVIDÊNCIAS DE APRENDIZAGEM", "problem": "Para verificar se uma habilidade foi realmente desenvolvida, o professor analisa produções, registros, respostas e desempenho dos estudantes, e não apenas a realização da atividade.", "reveal": "Esses elementos funcionam como evidências de aprendizagem.", "comment": "Evidências são informações que permitem inferir o que o estudante aprendeu e o que ainda precisa desenvolver. Elas sustentam decisões pedagógicas mais conscientes."}, {"id": 19, "answer": "RECUPERAÇÃO DAS APRENDIZAGENS", "problem": "Um estudante percebe que não compreendeu determinado conteúdo. Ele retoma o que foi estudado, identifica onde está a dificuldade e busca novas formas de compreender, com apoio do professor quando necessário.", "reveal": "O movimento caracteriza a recuperação das aprendizagens.", "comment": "Recuperar aprendizagens não é simplesmente repetir a mesma atividade. É identificar a lacuna e criar novas oportunidades, estratégias e intervenções para que o estudante avance."}, {"id": 20, "answer": "GESTÃO DO PRÓPRIO ESTUDO", "problem": "O professor ensina o estudante a estabelecer objetivos, acompanhar seu percurso, avaliar suas escolhas e fazer ajustes conscientes na maneira como organiza seu estudo.", "reveal": "O foco está no desenvolvimento da gestão do próprio estudo.", "comment": "Gerir o próprio estudo reúne diferentes capacidades: definir objetivos, planejar, escolher estratégias, monitorar resultados e ajustar o percurso. É uma síntese importante do Estudo Orientado."}];
+let current = 0;
+let done = new Set();
+
+function render() {
+  const q = data[current];
+  document.getElementById('badge').textContent = 'DESAFIO ' + String(q.id).padStart(2,'0');
+  document.getElementById('count').textContent = `Desafio ${q.id} de ${data.length}`;
+  document.getElementById('fill').style.width = ((current+1)/data.length*100) + '%';
+  document.getElementById('problem').textContent = q.problem;
+  document.getElementById('answerTitle').textContent = q.answer;
+  document.getElementById('answerText').textContent = q.reveal;
+  document.getElementById('comment').textContent = q.comment;
+  document.getElementById('answer').classList.remove('show');
+  document.getElementById('revealBtn').textContent = '🔎 Revelar gabarito';
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === data.length-1;
+  renderTiles();
+}
+
+function renderTiles() {
+  const el = document.getElementById('tiles');
+  el.innerHTML = '';
+  data.forEach((q,i) => {
+    const b = document.createElement('button');
+    b.className = 'tile' + (i===current?' current':'') + (done.has(i)?' done':'');
+    b.textContent = q.id;
+    b.title = `Ir para o desafio ${q.id}`;
+    b.onclick = () => { current=i; render(); };
+    el.appendChild(b);
+  });
+}
+
+function reveal() {
+  document.getElementById('answer').classList.toggle('show');
+  const shown = document.getElementById('answer').classList.contains('show');
+  document.getElementById('revealBtn').textContent = shown ? '🙈 Ocultar gabarito' : '🔎 Revelar gabarito';
+  if (shown) done.add(current);
+  renderTiles();
+}
+
+function previous() { if(current>0) { current--; render(); } }
+function next() { if(current<data.length-1) { current++; render(); } }
+
+function finish() {
+  if(done.size < data.length) {
+    const remaining = data.length - done.size;
+    const ok = confirm(`Ainda faltam ${remaining} desafio(s) sem gabarito revelado. Deseja encerrar mesmo assim?`);
+    if(!ok) return;
+  }
+  document.getElementById('overlay').classList.add('show');
+}
+function closeFinish() { document.getElementById('overlay').classList.remove('show'); }
+function restart() { done.clear(); current=0; closeFinish(); render(); }
+
+function goFullscreen() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement) {
+    if (el.requestFullscreen) el.requestFullscreen();
+  } else if (document.exitFullscreen) {
+    document.exitFullscreen();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'ArrowLeft') previous();
+  if(e.key === 'ArrowRight') next();
+  if(e.key.toLowerCase() === 'g') reveal();
+  if(e.key === 'Escape') closeFinish();
+});
+render();
+</script>
+</body>
+</html>
